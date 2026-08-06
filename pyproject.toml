@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "queryforge"
+version = "1.0.0"
+description = "A file-based mini DBMS with a lightweight SQL CLI"
+requires-python = ">=3.10"
+
+[project.scripts]
+queryforge = "queryforge.cli:main"
+
+[tool.setuptools]
+packages = ["queryforge"]
+

@@ -1,17 +1,14 @@
-# DBMS in C++
+# QueryForge (Python)
 
-A file-based mini DBMS in C++ with an interactive CLI and a lightweight SQL parser.
+A file-based mini DBMS in Python with an interactive CLI and a lightweight SQL parser.
 The system stores metadata and table data as CSV files inside the Databases folder.
 
 ## Project Layout
 
 ```text
-SQL_IN_CPP/
-  include/                # Header files
-  src/
-    caller/               # CLI entrypoint / callers
-    core/                 # Database + table core logic
-    handlers/             # SQL/query handlers (parser, joins)
+QueryForge/
+  queryforge/             # Python package: CLI, parser, storage engine
+  main.py                 # Python CLI entrypoint
   tests/                  # Query test input files
   docs/                   # Feature and SQL notes
   tools/                  # Standalone experiments/utilities
@@ -21,13 +18,15 @@ SQL_IN_CPP/
 
 ## What Is Implemented
 
-- Multi-database management (create, select, list)
+- Multi-database management (create, select, list, delete)
 - Table lifecycle operations (create, rename, truncate, drop, list)
 - Row insertion in two modes:
   - positional insert
   - insert with explicit column list (missing columns are stored as NULL)
-- Data type validation at insert time
+- Data type validation at insert and update time
 - SELECT queries with column projection
+- SELECT filtering, ordering, and result limits (`WHERE`, `ORDER BY`, `LIMIT`)
+- Row updates and deletion (`UPDATE`, `DELETE`)
 - JOIN queries:
   - INNER JOIN
   - LEFT JOIN
@@ -40,7 +39,7 @@ SQL_IN_CPP/
 
 ## Supported SQL Commands
 
-The parser in src/handlers/sqlparser.cpp currently supports the following commands:
+The parser in `queryforge/parser.py` supports the following commands:
 
 ### DDL
 
@@ -53,11 +52,14 @@ The parser in src/handlers/sqlparser.cpp currently supports the following comman
 
 - INSERT INTO table VALUES (...)
 - INSERT INTO table (col1, col2, ...) VALUES (...)
+- UPDATE table SET column = value WHERE column = value
+- DELETE FROM table WHERE column = value
 
 ### DQL
 
 - SELECT * FROM table
 - SELECT col1, col2 FROM table
+- SELECT ... FROM table WHERE column >= value ORDER BY column DESC LIMIT 10
 - SELECT ... FROM table1 <JOIN_TYPE> JOIN table2 ON colA = colB
 
 ### Utility
@@ -87,34 +89,29 @@ The executable starts with:
    - Create Database
    - Select Database
    - Show Databases
+   - Delete Database (requires typing `DELETE` to confirm)
    - Exit
 3. Table operations menu (after selecting a database):
    - Create Table (via SQL)
    - Show Tables
    - Run SQL Query loop
 
-## Clone, Build, and Run on Linux
+## Run
 
 ```bash
 # Clone the repository
 git clone https://github.com/aks0298/QueryForge.git
 cd QueryForge
 
-# Install dependencies
-sudo apt update
-sudo apt install -y build-essential make pkg-config libcurl4-openssl-dev libmongoc-dev libbson-dev
+# Run directly (no third-party dependencies)
+python main.py
 
-# Build
-make
+# Or install the command-line script
+python -m pip install .
+queryforge
 
-# Run
-./main
-
-# Clean object files and binary
-make clean
-
-# Reset persisted database folder
-make reset
+# Run automated tests
+python -m unittest discover -s tests
 ```
 
 On Windows, run the produced executable directly (for example `main.exe`).
@@ -156,10 +153,11 @@ Databases/
 
 ## Current Limitations
 
-These are present in helper docs or placeholders but not implemented in active execution flow yet:
+Current SQL restrictions:
 
-- WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, OFFSET, DISTINCT
-- UPDATE and DELETE
+- `WHERE` supports one comparison only (`=`, `!=`, `<>`, `<`, `<=`, `>`, `>=`); `AND` and `OR` are not yet supported.
+- `ORDER BY` and `LIMIT` apply to single-table SELECT queries, not JOIN queries.
+- GROUP BY, HAVING, OFFSET, DISTINCT, and aggregate functions are not implemented.
 - ALTER TABLE
 - CROSS JOIN and SELF JOIN (commented placeholders)
 - PK/FK/constraint enforcement
@@ -171,9 +169,7 @@ Notes:
 
 ## Key Source Files
 
-- src/caller/main.cpp: menu-driven CLI
-- src/handlers/sqlparser.cpp: query parsing and dispatch
-- src/core/database.cpp: database creation/selection/listing
-- src/core/table.cpp: table creation, insert, display, rename, drop, truncate
-- src/handlers/join.cpp: inner/left/right/full join execution
-- src/core/globals.cpp: datatype mappings and timestamp helper
+- queryforge/cli.py: menu-driven CLI
+- queryforge/parser.py: query parsing, dispatch, and joins
+- queryforge/database.py: database creation, selection, and listing
+- queryforge/table.py: table creation, insert, display, rename, drop, and truncate
